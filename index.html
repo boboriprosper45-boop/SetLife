@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SetLife — AI Film Director's Personal Agent</title>
+<style>
+:root{--bg:#0b0e14;--bg2:#111827;--card:#151d2e;--card2:#1b2740;--text:#f3f6fc;--muted:#9fb0c9;--accent:#f5c518;--accent2:#ff7a45;--ok:#2ecc71;--line:#26324d;--input:#0e1524}
+[data-theme="light"]{--bg:#f4f1ea;--bg2:#ece7dc;--card:#ffffff;--card2:#f7f3ea;--text:#171a21;--muted:#5b6472;--accent:#b8860b;--accent2:#d95d2b;--ok:#1e9e57;--line:#ddd5c4;--input:#fffdf7}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,rgba(245,197,24,.16),transparent),linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);min-height:100vh}
+button{cursor:pointer;font:inherit}input,textarea,select{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+textarea{min-height:170px;line-height:1.5}label{font-size:13px;color:var(--muted);display:block;margin:12px 0 6px}
+.btn{background:var(--accent);color:#141414;border:0;border-radius:999px;padding:12px 20px;font-weight:700}
+.btn:hover{filter:brightness(1.07)}.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.orange{background:var(--accent2);color:#fff}.btn.small{padding:8px 14px;font-size:14px}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);z-index:5}
+.logo{font-size:26px;font-weight:900;letter-spacing:.5px}.logo span{color:var(--accent)}
+.tag{color:var(--muted);font-size:13px}.spacer{flex:1}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 70px}
+.hero{padding:34px 0 8px}.hero h1{font-size:clamp(32px,6vw,58px);line-height:1.02;margin:0 0 12px}
+.hero h1 em{color:var(--accent);font-style:normal}.hero p{color:var(--muted);font-size:18px;max-width:720px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:20px 0}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h3{margin:0 0 8px}.card p{color:var(--muted);line-height:1.5;margin:0}
+.stat{font-size:34px;font-weight:900;color:var(--accent)}
+/* auth */
+#authGate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(900px 500px at 70% 0%,rgba(245,197,24,.22),transparent),var(--bg)}
+.authCard{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.authCard h1{margin:0;font-size:34px}.authCard .sub{color:var(--muted);line-height:1.5}
+.tabs{display:flex;gap:8px;margin:18px 0}.tabs button{flex:1;padding:11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:700}
+.tabs button.on{background:var(--accent);color:#141414;border-color:var(--accent)}
+.provider{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--input);color:var(--text);font-weight:700;margin-top:10px}
+.provider .g{font-weight:900;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:20px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:18px 0 4px;font-size:13px}.or:before,.or:after{content:"";height:1px;background:var(--line);flex:1}
+.err{color:#ff6b6b;min-height:20px;font-size:14px;margin-top:10px}.fine{color:var(--muted);font-size:12px;line-height:1.5;margin-top:14px}
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62)}
+.modal.open{display:flex}
+/* workspace */
+.proj{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;margin-right:6px}
+.wsTabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.wsTabs button{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:700}
+.wsTabs button.on{background:var(--accent);color:#141414}
+.shot{border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;background:var(--card)}
+.shot h4{margin:0 0 6px;font-size:18px}.meta{color:var(--muted);font-size:14px;line-height:1.6}
+.prompt{background:var(--input);border:1px dashed var(--line);border-radius:14px;padding:14px;line-height:1.6;font-size:14px;white-space:pre-wrap;margin-top:12px}
+.status{border:0;border-radius:999px;padding:8px 14px;font-weight:800}
+.st-todo{background:#3a4358;color:#fff}.st-generated{background:var(--accent2);color:#fff}.st-approved{background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:13px}
+.progress{height:12px;background:var(--input);border-radius:999px;overflow:hidden;border:1px solid var(--line)}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.hidden{display:none!important}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+footer{color:var(--muted);text-align:center;padding:26px;font-size:13px}
+@media(max-width:640px){header{flex-wrap:wrap}.hero{padding-top:16px}}
+</style>
+</head>
+<body>
+
+<div id="authGate">
+ <div class="authCard">
+  <div class="logo">🎬 Set<span>Life</span></div>
+  <p class="sub">Your AI film director's personal agent. Script in — shots, prompts, schedule, budget and call sheet out.</p>
+  <div class="tabs"><button id="tabSignup" class="on" onclick="authTab('signup')">Sign up</button><button id="tabLogin" onclick="authTab('login')">Log in</button></div>
+  <div id="nameRow"><label>Full name</label><input id="authName" placeholder="Tk — AI Filmmaker" autocomplete="name"></div>
+  <label>Email or phone number</label><input id="authId" placeholder="you@gmail.com or +234…" autocomplete="username">
+  <label>Password</label><input id="authPw" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+  <div class="err" id="authErr"></div>
+  <button class="btn" style="width:100%" id="authGo" onclick="submitAuth()">Create account</button>
+  <div class="or">or continue with</div>
+  <button class="provider" onclick="openProvider('gmail')"><span class="g">G</span> Continue with Gmail</button>
+  <button class="provider" onclick="openProvider('apple')"><span style="font-size:20px"></span> Continue with Apple</button>
+  <p class="fine">Demo sign-in for this hackathon build: accounts stay in this browser, passwords are hashed and never sent anywhere. Don't reuse a real password. Gmail/Apple ask your details first — production would use real OAuth.</p>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost small" onclick="toggleTheme()">🌗 Dark / Light</button></div>
+ </div>
+</div>
+
+<div class="modal" id="providerModal">
+ <div class="authCard">
+  <h1 id="provTitle" style="font-size:26px">Continue with Gmail</h1>
+  <p class="sub" id="provSub">Confirm the account details to continue to SetLife.</p>
+  <label>Full name</label><input id="provName" placeholder="Your name">
+  <label id="provEmailLabel">Gmail address</label><input id="provEmail" placeholder="you@gmail.com">
+  <label class="row" id="hideRow" style="display:none"><input type="checkbox" id="hideEmail" style="width:auto"> Hide my email (Apple relay)</label>
+  <div class="err" id="provErr"></div>
+  <div class="row"><button class="btn" onclick="submitProvider()">Continue</button><button class="btn ghost" onclick="closeProvider()">Cancel</button></div>
+  <p class="fine">Details first, always — SetLife never signs you straight in without confirming who you are.</p>
+ </div>
+</div>
+
+<header>
+ <div><div class="logo">🎬 Set<span>Life</span></div><div class="tag">AI film director's personal agent · for Tk</div></div>
+ <div class="spacer"></div>
+ <span class="pill" id="who"></span>
+ <button class="btn ghost small" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+ <button class="btn ghost small" onclick="logout()">Log out</button>
+</header>
+
+<main>
+ <section class="hero">
+  <h1>Script in. <em>Film out.</em></h1>
+  <p>Paste a script or scene idea. SetLife breaks it into shots with camera, lens, lighting and continuity locks, writes ready-to-paste video-generation prompts, then plans your schedule, budget and call sheet.</p>
+ </section>
+
+ <div class="grid" id="dashStats"></div>
+
+ <div class="card">
+  <h3>➕ New production</h3>
+  <label>Film title</label><input id="newTitle" placeholder="e.g. The Last Starborn — Episode 2">
+  <label>Logline (one sentence)</label><input id="newLogline" placeholder="A boy sent to conquer Earth chooses to protect it instead.">
+  <label>Script / scene idea — use INT./EXT. headings and NAME: dialogue lines</label>
+  <textarea id="newScript" placeholder="EXT. LAGOS ROOFTOP - SUNSET&#10;Ren watches the city lights come on.&#10;REN: This is home now."></textarea>
+  <div class="err" id="newErr"></div>
+  <div class="row"><button class="btn orange" onclick="createProject()">🎬 Break down my script</button>
+  <button class="btn ghost" onclick="loadSample()">Load Eight Minutes sample</button></div>
+ </div>
+
+ <h2 style="margin:30px 0 6px">Your productions</h2>
+ <div id="projectList"></div>
+
+ <section id="workspace" class="hidden">
+  <h2 id="wsTitle" style="margin:34px 0 4px"></h2>
+  <p class="meta" id="wsMeta"></p>
+  <div class="progress"><i id="wsProgress" style="width:0%"></i></div>
+  <div class="wsTabs" id="wsTabs"></div>
+  <div id="wsBody"></div>
+ </section>
+</main>
+<footer>SetLife · built on a Fly Sprite for Hack-mas · GitHub connector saves prompt packs to your repo</footer>
+
+<script src="engine.js"></script>
+<script src="auth.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('setlife:'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('setlife:'+k,JSON.stringify(v))}};
+let authMode='signup',provider=null,currentId=null,wsTab='shots';
+/* theme */
+function applyTheme(t){document.documentElement.dataset.theme=t;store.set('theme',t);$('themeBtn').textContent=t==='dark'?'☀️ Light':'🌙 Dark';}
+function toggleTheme(){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
+applyTheme(store.get('theme','dark'));
+/* auth */
+function authTab(m){authMode=m;$('tabSignup').classList.toggle('on',m==='signup');$('tabLogin').classList.toggle('on',m==='login');$('nameRow').style.display=m==='signup'?'':'none';$('authGo').textContent=m==='signup'?'Create account':'Log in';$('authErr').textContent='';}
+function users(){return store.get('users',[]);}
+function signIn(user){store.set('session',user);$('authGate').style.display='none';$('who').textContent=user.name+' · '+user.provider;render();}
+function logout(){store.set('session',null);location.reload();}
+function submitAuth(){
+ if(authMode==='signup'){
+  const r=SetLifeAuth.validateSignup({name:$('authName').value,identifier:$('authId').value,password:$('authPw').value});
+  if(!r.ok)return $('authErr').textContent=r.error;
+  const all=users();if(all.some(u=>u.identifier===r.user.identifier))return $('authErr').textContent='Account already exists — log in instead.';
+  all.push(r.user);store.set('users',all);signIn(r.user);
+ }else{
+  const r=SetLifeAuth.validateLogin({identifier:$('authId').value,password:$('authPw').value},users());
+  if(!r.ok)return $('authErr').textContent=r.error;
+  signIn(r.user);
+ }
+}
+function openProvider(p){provider=p;$('providerModal').classList.add('open');$('provErr').textContent='';
+ $('provTitle').textContent=p==='apple'?' Continue with Apple':'Continue with Gmail';
+ $('provSub').textContent=p==='apple'?'Confirm your Apple ID details to continue to SetLife.':'Confirm your Google account details to continue to SetLife.';
+ $('provEmailLabel').textContent=p==='apple'?'Apple ID email':'Gmail address';
+ $('provEmail').placeholder=p==='apple'?'you@icloud.com':'you@gmail.com';
+ $('hideRow').style.display=p==='apple'?'flex':'none';}
+function closeProvider(){$('providerModal').classList.remove('open');}
+function submitProvider(){
+ const r=SetLifeAuth.validateProviderDetails(provider,{name:$('provName').value,email:$('provEmail').value});
+ if(!r.ok)return $('provErr').textContent=r.error;
+ const all=users();if(!all.some(u=>u.identifier===r.user.identifier)){all.push(r.user);store.set('users',all);}
+ closeProvider();signIn(r.user);
+}
+/* projects */
+function projects(){return store.get('projects',null);}
+function saveProjects(p){store.set('projects',p);}
+function ensureSeed(){
+ let p=projects();
+ if(!p){const sample=SetLifeEngine.breakdownScript(SetLifeEngine.SAMPLE);sample.shots[0].status='approved';sample.shots[1].status='generated';p=[sample];saveProjects(p);}
+ return p;
+}
+function createProject(){
+ const script=$('newScript').value.trim();
+ if(script.length<10)return $('newErr').textContent='Paste a script or scene idea first.';
+ $('newErr').textContent='';
+ const proj=SetLifeEngine.breakdownScript({title:$('newTitle').value.trim()||'Untitled Film',logline:$('newLogline').value.trim(),script});
+ const all=ensureSeed();all.unshift(proj);saveProjects(all);currentId=proj.id;wsTab='shots';render();
+ document.getElementById('workspace').scrollIntoView({behavior:'smooth'});
+}
+function loadSample(){const s=SetLifeEngine.SAMPLE;$('newTitle').value=s.title;$('newLogline').value=s.logline;$('newScript').value=s.script;}
+function current(){return ensureSeed().find(p=>p.id===currentId)||ensureSeed()[0];}
+function updateCurrent(mut){const all=ensureSeed();const p=all.find(x=>x.id===current().id);mut(p);saveProjects(all);render();}
+function cycleStatus(n){updateCurrent(p=>{const s=p.shots.find(x=>x.number===n);s.status=s.status==='todo'?'generated':s.status==='generated'?'approved':'todo';});}
+function deleteProject(id){if(!confirm('Delete this production?'))return;saveProjects(ensureSeed().filter(p=>p.id!==id));currentId=null;render();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const all=ensureSeed();if(!currentId&&all.length)currentId=all[0].id;
+ const totalShots=all.reduce((a,p)=>a+p.shots.length,0);
+ const approved=all.reduce((a,p)=>a+p.shots.filter(s=>s.status==='approved').length,0);
+ const runtime=all.reduce((a,p)=>a+p.totalSec,0);
+ $('dashStats').innerHTML=[
+  ['Productions',all.length],['Shots planned',totalShots],['Approved shots',approved],['Screen time',runtime+'s']
+ ].map(([k,v])=>'<div class="card"><div class="stat">'+v+'</div><p>'+k+'</p></div>').join('');
+ $('projectList').innerHTML=all.map(p=>{
+  const done=p.shots.filter(s=>s.status==='approved').length;
+  return '<div class="card proj" style="margin:12px 0"><div><h3>'+esc(p.title)+'</h3><p>'+esc(p.logline||'')+'</p><div style="margin-top:8px"><span class="pill">'+p.shots.length+' shots</span><span class="pill">'+p.totalSec+'s</span><span class="pill">'+done+' approved</span><span class="pill">$'+p.budget.totalUsd.toFixed(2)+' est.</span></div></div><div class="row"><button class="btn small" onclick="openProject(\''+p.id+'\')">Open workspace</button><button class="btn ghost small" onclick="deleteProject(\''+p.id+'\')">Delete</button></div></div>';
+ }).join('')||'<p class="meta">No productions yet.</p>';
+ renderWorkspace();
+}
+function openProject(id){currentId=id;wsTab='shots';render();document.getElementById('workspace').scrollIntoView({behavior:'smooth'});}
+function renderWorkspace(){
+ const p=current();if(!p){$('workspace').classList.add('hidden');return;}
+ $('workspace').classList.remove('hidden');
+ $('wsTitle').textContent='🎬 '+p.title;
+ const done=p.shots.filter(s=>s.status==='approved').length;
+ $('wsMeta').textContent=p.scenes.length+' scenes · '+p.shots.length+' shots · '+p.totalSec+'s screen time · '+done+'/'+p.shots.length+' approved';
+ $('wsProgress').style.width=(p.shots.length?Math.round(done/p.shots.length*100):0)+'%';
+ const tabs=[['shots','🎞️ Shots & Prompts'],['bible','👥 Character Bible'],['schedule','🗓️ Schedule'],['budget','💰 Budget'],['callsheet','📋 Call Sheet'],['export','⬇️ Export / GitHub']];
+ $('wsTabs').innerHTML=tabs.map(([k,v])=>'<button class="'+(wsTab===k?'on':'')+'" onclick="wsTab=\''+k+'\';renderWorkspace()">'+v+'</button>').join('');
+ const b=$('wsBody');
+ if(wsTab==='shots'){
+  b.innerHTML=p.shots.map(s=>'<div class="shot"><div class="row" style="justify-content:space-between"><h4>Shot '+s.number+' — '+esc(s.location)+' · '+esc(s.time)+' · '+s.durationSec+'s</h4><button class="status st-'+s.status+'" onclick="cycleStatus('+s.number+')">'+s.status.toUpperCase()+' ↻</button></div>'
+   +'<div class="meta">🎥 '+esc(s.camera)+' · '+esc(s.lens)+' · '+esc(s.movement)+'<br>💡 '+esc(s.lighting)+'<br>🎭 Mood: '+esc(s.mood)
+   +(s.dialogue?'<br>🗣️ '+esc(s.character)+': “'+esc(s.dialogue)+'”':'<br>🎬 Action: '+esc(s.action))
+   +(s.continuity.length?'<br>🔒 Continuity: '+esc(s.continuity.join(' | ')):'')
+   +'</div><div class="prompt">'+esc(s.prompt)+'</div><div class="row" style="margin-top:10px"><button class="btn ghost small" onclick="copyPrompt('+s.number+')">Copy prompt</button></div></div>').join('');
+ }else if(wsTab==='bible'){
+  b.innerHTML='<div class="grid">'+p.characters.map(c=>'<div class="card"><h3>'+esc(c.name)+'</h3><p><b>Look:</b> '+esc(c.look)+'<br><b>Wardrobe:</b> '+esc(c.wardrobe)+'<br><b>Props:</b> '+esc(c.props||'—')+'<br><b>Voice:</b> '+esc(c.voice)+'</p></div>').join('')+'</div><p class="meta">These locks are injected into every shot prompt so faces, wardrobe and props stay consistent.</p>';
+ }else if(wsTab==='schedule'){
+  b.innerHTML='<div class="card"><h3>'+p.schedule.generationDays+' generation day(s)</h3><p>'+esc(p.schedule.note)+'</p><table><tr><th>Day</th><th>Shots</th><th>Locations</th><th>Screen time</th><th>Plan</th></tr>'
+   +p.schedule.days.map(d=>'<tr><td>'+d.day+'</td><td>'+d.shots.join(', ')+'</td><td>'+esc(d.locations.join(', '))+'</td><td>'+d.screenSec+'s</td><td>'+esc(d.plan)+'</td></tr>').join('')+'</table></div>';
+ }else if(wsTab==='budget'){
+  b.innerHTML='<div class="card"><h3>Budget estimate</h3><table><tr><th>Item</th><th>USD</th><th>NGN</th></tr>'
+   +p.budget.items.map(i=>'<tr><td>'+esc(i.item)+'</td><td>$'+i.usd.toFixed(2)+'</td><td>₦'+Math.round(i.usd*p.budget.rateNgnPerUsd).toLocaleString()+'</td></tr>').join('')
+   +'<tr><td><b>Total</b></td><td><b>$'+p.budget.totalUsd.toFixed(2)+'</b></td><td><b>₦'+p.budget.totalNgn.toLocaleString()+'</b></td></tr></table><p class="meta" style="margin-top:10px">'+esc(p.budget.note)+'</p></div>';
+ }else if(wsTab==='callsheet'){
+  const c=p.callSheet;
+  b.innerHTML='<div class="card"><h3>📋 Call sheet — '+esc(c.production)+'</h3><p>'+esc(c.format)+' · '+c.shots+' shots · '+c.screenSec+'s</p>'
+   +'<h4>Cast</h4>'+c.cast.map(x=>'<p>• <b>'+esc(x.name)+'</b> — '+esc(x.wardrobe)+(x.props?' · props: '+esc(x.props):'')+'</p>').join('')
+   +'<h4>Locations</h4><p>'+esc(c.locations.join(' · '))+'</p><h4>Checklist</h4>'
+   +c.checklist.map(x=>'<label style="color:var(--text)"><input type="checkbox" style="width:auto"> '+esc(x)+'</label>').join('')+'</div>';
+ }else{
+  b.innerHTML='<div class="card"><h3>Export prompt pack</h3><p>Full breakdown as Markdown: bible, every shot prompt, schedule, budget, call sheet.</p>'
+   +'<div class="row" style="margin:14px 0"><button class="btn" onclick="downloadPack()">⬇️ Download .md</button><button class="btn ghost" onclick="downloadTxt()">⬇️ Download .txt</button></div>'
+   +'<label>Save to GitHub repo via Sprites connector (owner/name)</label><input id="ghRepo" placeholder="boboriprosper45-boop/Hackathon-Scout">'
+   +'<div class="row" style="margin-top:12px"><button class="btn orange" onclick="saveGithub()">Save prompt pack to GitHub</button></div>'
+   +'<div class="err" id="ghMsg" style="color:var(--muted)"></div></div>';
+ }
+}
+function copyPrompt(n){const s=current().shots.find(x=>x.number===n);navigator.clipboard&&navigator.clipboard.writeText(s.prompt);alert('Shot '+n+' prompt copied. Paste it into your video generator.');}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();}
+function downloadPack(){const p=current();download(SetLifeEngine.slug(p.title)+'-prompt-pack.md',SetLifeEngine.exportPack(p));}
+function downloadTxt(){const p=current();download(SetLifeEngine.slug(p.title)+'-prompt-pack.txt',SetLifeEngine.exportPack(p));}
+async function saveGithub(){
+ const repo=$('ghRepo').value.trim();$('ghMsg').textContent='Saving via GitHub connector…';
+ try{const r=await fetch('/api/github/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({repo,project:current()})});
+ const d=await r.json();$('ghMsg').textContent=r.ok?('Saved to '+d.repo+' → '+d.file):(d.error||'Save failed. Export still works.');}
+ catch(e){$('ghMsg').textContent='Network error — export still works.';}
+}
+/* boot */
+const session=store.get('session',null);
+if(session){$('authGate').style.display='none';$('who').textContent=session.name+' · '+session.provider;render();}
+</script>
+</body>
+</html>
