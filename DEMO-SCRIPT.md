@@ -1,0 +1,7 @@
+# Demo script (60–90s)
+1. Sign-up screen: phone/email+password, Gmail + Apple ask details first, dark/light toggle. (10s)
+2. Dashboard → Eight Minutes sample production. (10s)
+3. Workspace → Shots: camera/lens/lighting/continuity per shot, copy a prompt. (25s)
+4. Tap status todo → generated → approved, progress moves. (10s)
+5. Bible / Schedule / Budget ₦-$ / Call Sheet quick tour. (20s)
+6. Export prompt pack + save to GitHub via connector. End on public URL. (15s)
