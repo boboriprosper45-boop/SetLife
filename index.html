@@ -89,9 +89,20 @@ footer{color:var(--muted);text-align:center;padding:26px;font-size:13px}
  <div class="spacer"></div>
  <span class="pill" id="who"></span>
  <button class="btn ghost small" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+ <button class="btn ghost small" onclick="toggleProfile()">👤 Profile & settings</button>
  <button class="btn ghost small" onclick="logout()">Log out</button>
 </header>
 
+<div id="toast" class="hidden" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:12px;z-index:50;font-weight:700"></div>
+<section id="profilePanel" class="hidden" style="max-width:1100px;margin:18px auto 0;padding:0 22px"><div class="card">
+<h3>👤 Profile & settings</h3>
+<p class="meta" id="profileMeta"></p>
+<label>Display name</label><input id="profileName" placeholder="Your name">
+<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveProfile()">Save name</button>
+<button class="btn ghost small" onclick="toggleTheme()">🌗 Dark / Light</button>
+<button class="btn ghost small" onclick="toggleProfile()">Close</button></div>
+<p class="fine">Demo account: stored only in this browser. Theme and name persist on this device.</p>
+</div></section>
 <main>
  <section class="hero">
   <h1>Script in. <em>Film out.</em></h1>
@@ -112,6 +123,8 @@ footer{color:var(--muted);text-align:center;padding:26px;font-size:13px}
  </div>
 
  <h2 style="margin:30px 0 6px">Your productions</h2>
+ <div class="row" style="margin:10px 0"><input id="projSearch" placeholder="🔎 Search productions by title or logline" oninput="render()" style="flex:2">
+ <select id="projFilter" onchange="render()" style="flex:1"><option value="all">All productions</option><option value="progress">In progress</option><option value="complete">All shots approved</option><option value="fresh">Nothing approved yet</option></select></div>
  <div id="projectList"></div>
 
  <section id="workspace" class="hidden">
@@ -129,7 +142,10 @@ footer{color:var(--muted);text-align:center;padding:26px;font-size:13px}
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('setlife:'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('setlife:'+k,JSON.stringify(v))}};
-let authMode='signup',provider=null,currentId=null,wsTab='shots';
+let authMode='signup',provider=null,currentId=null,wsTab='shots',shotFilter='all';
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
+function toggleProfile(){const u=store.get('session',null);$('profilePanel').classList.toggle('hidden');if(u){$('profileName').value=u.name;$('profileMeta').textContent='Signed in as '+u.name+' via '+u.provider+(u.identifier?' · '+u.identifier:'');}}
+function saveProfile(){const u=store.get('session',null);const n=$('profileName').value.trim();if(!u||n.length<2){toast('Enter a name first');return;}u.name=n;store.set('session',u);$('who').textContent=u.name+' · '+u.provider;toast('✅ Profile saved');}
 /* theme */
 function applyTheme(t){document.documentElement.dataset.theme=t;store.set('theme',t);$('themeBtn').textContent=t==='dark'?'☀️ Light':'🌙 Dark';}
 function toggleTheme(){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
@@ -194,10 +210,17 @@ function render(){
  $('dashStats').innerHTML=[
   ['Productions',all.length],['Shots planned',totalShots],['Approved shots',approved],['Screen time',runtime+'s']
  ].map(([k,v])=>'<div class="card"><div class="stat">'+v+'</div><p>'+k+'</p></div>').join('');
- $('projectList').innerHTML=all.map(p=>{
+ const q=($('projSearch')?$('projSearch').value:'').toLowerCase(),f=$('projFilter')?$('projFilter').value:'all';
+ const shown=all.filter(p=>{const d=p.shots.filter(s=>s.status==='approved').length;
+  if(q&&!(p.title+' '+(p.logline||'')).toLowerCase().includes(q))return false;
+  if(f==='complete')return d===p.shots.length&&p.shots.length>0;
+  if(f==='fresh')return d===0;
+  if(f==='progress')return d>0&&d<p.shots.length;
+  return true;});
+ $('projectList').innerHTML=shown.map(p=>{
   const done=p.shots.filter(s=>s.status==='approved').length;
   return '<div class="card proj" style="margin:12px 0"><div><h3>'+esc(p.title)+'</h3><p>'+esc(p.logline||'')+'</p><div style="margin-top:8px"><span class="pill">'+p.shots.length+' shots</span><span class="pill">'+p.totalSec+'s</span><span class="pill">'+done+' approved</span><span class="pill">$'+p.budget.totalUsd.toFixed(2)+' est.</span></div></div><div class="row"><button class="btn small" onclick="openProject(\''+p.id+'\')">Open workspace</button><button class="btn ghost small" onclick="deleteProject(\''+p.id+'\')">Delete</button></div></div>';
- }).join('')||'<p class="meta">No productions yet.</p>';
+ }).join('')||'<p class="meta">No productions match. Clear the search or create a new production above.</p>';
  renderWorkspace();
 }
 function openProject(id){currentId=id;wsTab='shots';render();document.getElementById('workspace').scrollIntoView({behavior:'smooth'});}
@@ -212,11 +235,14 @@ function renderWorkspace(){
  $('wsTabs').innerHTML=tabs.map(([k,v])=>'<button class="'+(wsTab===k?'on':'')+'" onclick="wsTab=\''+k+'\';renderWorkspace()">'+v+'</button>').join('');
  const b=$('wsBody');
  if(wsTab==='shots'){
-  b.innerHTML=p.shots.map(s=>'<div class="shot"><div class="row" style="justify-content:space-between"><h4>Shot '+s.number+' — '+esc(s.location)+' · '+esc(s.time)+' · '+s.durationSec+'s</h4><button class="status st-'+s.status+'" onclick="cycleStatus('+s.number+')">'+s.status.toUpperCase()+' ↻</button></div>'
+  const counts={all:p.shots.length,todo:0,generated:0,approved:0};p.shots.forEach(s=>counts[s.status]++);
+  const bar='<div class="row" style="margin:14px 0">'+['all','todo','generated','approved'].map(k=>'<button class="btn '+(shotFilter===k?'':'ghost ')+'small" onclick="shotFilter=\''+k+'\';renderWorkspace()">'+k.toUpperCase()+' ('+counts[k]+')</button>').join('')+'</div>';
+  const list=p.shots.filter(s=>shotFilter==='all'||s.status===shotFilter);
+  b.innerHTML=bar+(list.length?list.map(s=>'<div class="shot"><div class="row" style="justify-content:space-between"><h4>Shot '+s.number+' — '+esc(s.location)+' · '+esc(s.time)+' · '+s.durationSec+'s</h4><button class="status st-'+s.status+'" onclick="cycleStatus('+s.number+')">'+s.status.toUpperCase()+' ↻</button></div>'
    +'<div class="meta">🎥 '+esc(s.camera)+' · '+esc(s.lens)+' · '+esc(s.movement)+'<br>💡 '+esc(s.lighting)+'<br>🎭 Mood: '+esc(s.mood)
    +(s.dialogue?'<br>🗣️ '+esc(s.character)+': “'+esc(s.dialogue)+'”':'<br>🎬 Action: '+esc(s.action))
    +(s.continuity.length?'<br>🔒 Continuity: '+esc(s.continuity.join(' | ')):'')
-   +'</div><div class="prompt">'+esc(s.prompt)+'</div><div class="row" style="margin-top:10px"><button class="btn ghost small" onclick="copyPrompt('+s.number+')">Copy prompt</button></div></div>').join('');
+   +'</div><div class="prompt">'+esc(s.prompt)+'</div><div class="row" style="margin-top:10px"><button class="btn ghost small" onclick="copyPrompt('+s.number+')">Copy prompt</button></div></div>').join(''):'<p class="meta">No shots with this status yet. Tap a shot status to move it forward.</p>');
  }else if(wsTab==='bible'){
   b.innerHTML='<div class="grid">'+p.characters.map(c=>'<div class="card"><h3>'+esc(c.name)+'</h3><p><b>Look:</b> '+esc(c.look)+'<br><b>Wardrobe:</b> '+esc(c.wardrobe)+'<br><b>Props:</b> '+esc(c.props||'—')+'<br><b>Voice:</b> '+esc(c.voice)+'</p></div>').join('')+'</div><p class="meta">These locks are injected into every shot prompt so faces, wardrobe and props stay consistent.</p>';
  }else if(wsTab==='schedule'){
@@ -240,7 +266,7 @@ function renderWorkspace(){
    +'<div class="err" id="ghMsg" style="color:var(--muted)"></div></div>';
  }
 }
-function copyPrompt(n){const s=current().shots.find(x=>x.number===n);navigator.clipboard&&navigator.clipboard.writeText(s.prompt);alert('Shot '+n+' prompt copied. Paste it into your video generator.');}
+function copyPrompt(n){const s=current().shots.find(x=>x.number===n);navigator.clipboard&&navigator.clipboard.writeText(s.prompt);toast('✅ Shot '+n+' prompt copied');}
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();}
 function downloadPack(){const p=current();download(SetLifeEngine.slug(p.title)+'-prompt-pack.md',SetLifeEngine.exportPack(p));}
 function downloadTxt(){const p=current();download(SetLifeEngine.slug(p.title)+'-prompt-pack.txt',SetLifeEngine.exportPack(p));}
